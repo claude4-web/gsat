@@ -12,3 +12,5 @@ data.js 的欄位：y 年度、s 科別、n 題號（題組寫 18）、u 主單�
 
 試題來源：財團法人大學入學考試中心基金會。
 字型 Barlow 採 SIL Open Font License，授權文字在 font/OFL.txt。
+
+改了 app.js、style.css 或 data.js 之後，把 index.html 裡三個 ?v= 後面的日期改成當天，學生和教室電腦才會馬上拿到新版。

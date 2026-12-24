@@ -87,10 +87,11 @@
   var STEPS = [50, 60, 70, 80, 93, 110, 130, 160, 200], size = null, part = '18', wasProj = false, inside = false;
   function width() {
     if (size) return size;
-    var w = window.innerWidth, st = app.querySelector('.stage'), im = app.querySelectorAll('.stage img'), i = 4, k, h;
+    var w = window.innerWidth, st = app.querySelector('.stage'), im = app.querySelectorAll('.stage img'), i = 4, k, h, cap = app.querySelector('.cap').offsetHeight;
+    if (cap) cap += 10;
     if (w <= 760) return w < window.innerHeight ? 160 : 93;
     for (; i > 0; i--) {
-      for (h = 60, k = 0; k < im.length; k++) h += w * STEPS[i] / 100 * im[k].getAttribute('height') / im[k].getAttribute('width') + 14;
+      for (h = 64 + cap, k = 0; k < im.length; k++) h += w * STEPS[i] / 100 * im[k].getAttribute('height') / im[k].getAttribute('width') + 14;
       if (h <= st.clientHeight) break;
     }
     return STEPS[i];
@@ -98,6 +99,7 @@
   function fit() {
     var im = app.querySelectorAll('.stage img'), w = width(), i;
     for (i = 0; i < im.length; i++) im[i].style.width = w + 'vw';
+    paint();
   }
   function resize(d) {
     var w = width(), i = 0;
@@ -117,15 +119,108 @@
       return to ? '<a href="' + root + key(to) + '" data-go="' + (d > 0 ? 'next' : 'prev') + '" data-to="' + (more ? n : d < 0 ? 20 : 18) + '">' + text + '</a>' : '<a class="off" aria-disabled="true">' + text + '</a>';
     }
     var old = app.querySelector('.proj');
-    var html = '<div class="stage"><p class="cap">' + name + '</p>' + show.map(function (p) { return image(q, p); }).join('') + '</div>' +
+    var html = '<div class="stage"><div class="pad"><p class="cap">' + name + '</p>' + show.map(function (p) { return image(q, p); }).join('') + '<canvas></canvas></div></div>' +
       (q.g ? '<div class="sub">' + ['18', '19', '20'].map(function (p) { return '<button data-part="' + p + '"' + (p === part ? ' class="on"' : '') + '>第 ' + p + ' 題</button>'; }).join('') + '</div>' : '') +
-      '<div class="ctl"><a href="' + back + '" data-exit="1">離開</a><button data-size="-1">字小</button><button data-size="1">字大</button><button class="fs" data-full="1">全螢幕</button>' +
+      penBar() + '<div class="ctl"><a href="' + back + '" data-exit="1">離開</a><button data-size="-1">字小</button><button data-size="1">字大</button><button class="fs" data-full="1">全螢幕</button><button class="wr' + (pen ? ' on' : '') + '" data-pen="toggle" aria-pressed="' + pen + '">手寫</button>' +
       '<div class="mid">' + name + '<small>' + DATA.units[s][u - 1] + '　' + (at + 1) + '／' + list.length + '</small></div>' +
       '<div class="r">' + step(-1, '上一題') + step(1, '下一題') + '</div></div>';
     if (old) old.innerHTML = html; else app.innerHTML = '<div class="proj">' + html + '</div>';
+    var id = q.y + q.s + q.n;
+    keys = q.g ? [id + '-stem', id + '-' + part] : [id];
+    app.querySelector('.proj').className = 'proj' + (pen ? ' pen' : '');
+    listen(app.querySelector('.stage canvas'));
     fit();
     document.title = q.y + ' 第 ' + no(q) + ' 題｜' + DATA.units[s][u - 1];
     [list[at + 1], list[at - 1]].forEach(function (n) { if (n) parts(n).forEach(function (p) { new Image().src = 'img/' + n.y + n.s + '-' + p + '.png'; }); });
+  }
+  // 手寫：筆跡的座標以題目圖的左上角和寬度為準，字放大縮小時筆跡會跟著題目走。只留在這個分頁，重新整理就清掉
+  var pen = false, tool = 'k', thick = false, ink = {}, undo = [], keys = [], seq = 0;
+  var COLOR = { k: '#111C2E', b: '#1A66D6', r: '#D93025' };
+  function penBar() {
+    if (!pen) return '';
+    function t(k, text) { return '<button data-pen="' + k + '" class="t-' + k + (k === tool || (k === 'w' && thick) ? ' on' : '') + '">' + text + '</button>'; }
+    return '<div class="bar2">' + t('k', '黑') + t('b', '藍') + t('r', '紅') + t('w', '粗') + '<i></i>' + t('e', '板擦') + t('undo', '復原') + t('clear', '清空') + '<i></i>' + t('up', '往上') + t('down', '往下') + '</div>';
+  }
+  function base() {
+    var a = app.querySelector('.stage img').getBoundingClientRect(), b = app.querySelector('.pad').getBoundingClientRect();
+    return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+  }
+  function line(g, s, o, from) {
+    var p = s.p, i, k = from || 0;
+    g.globalCompositeOperation = s.c === 'e' ? 'destination-out' : 'source-over';
+    g.strokeStyle = g.fillStyle = COLOR[s.c] || '#000';
+    g.lineWidth = s.w * o.w; g.lineCap = g.lineJoin = 'round';
+    function X(n) { return o.x + p[n][0] * o.w; } function Y(n) { return o.y + p[n][1] * o.w; }
+    if (p.length === 1) { g.beginPath(); g.arc(X(0), Y(0), g.lineWidth / 2, 0, 7); g.fill(); return; }
+    g.beginPath(); 
+    if (k < 1) { g.moveTo(X(0), Y(0)); k = 1; } else g.moveTo((X(k - 1) + X(k)) / 2, (Y(k - 1) + Y(k)) / 2);
+    for (i = k; i < p.length - 1; i++) g.quadraticCurveTo(X(i), Y(i), (X(i) + X(i + 1)) / 2, (Y(i) + Y(i + 1)) / 2);
+    if (from === undefined) g.lineTo(X(p.length - 1), Y(p.length - 1));
+    g.stroke();
+  }
+  function paint() {
+    var c = app.querySelector('.stage canvas'), pad = app.querySelector('.pad'); if (!c) return;
+    c.style.width = c.style.height = '0';
+    var w = pad.offsetWidth, h = pad.offsetHeight, d = Math.min(window.devicePixelRatio || 1, 2), g = c.getContext('2d'), all = [], o;
+    while (w * h * d * d > 16e6 && d > 0.5) d /= 1.25;
+    c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.width = w + 'px'; c.style.height = h + 'px';
+    g.setTransform(d, 0, 0, d, 0, 0);
+    keys.forEach(function (k) { all = all.concat(ink[k] || []); });
+    o = base();
+    all.sort(function (a, b) { return a.n - b.n; }).forEach(function (s) { line(g, s, o); });
+  }
+  function listen(c) {
+    var live = {};
+    function at(e, o) { var b = c.getBoundingClientRect(); return [(e.clientX - b.left - o.x) / o.w, (e.clientY - b.top - o.y) / o.w]; }
+    function down(e, id) {
+      if (!pen || e.button > 0) return;
+      e.preventDefault();
+      var o = base(), pt = at(e, o), k = keys.length > 1 && pt[1] * o.w > o.h ? keys[1] : keys[0];
+      var s = { c: tool, w: (tool === 'e' ? 44 : thick ? 9 : 4.5) / 1786, p: [pt], n: ++seq };
+      (ink[k] = ink[k] || []).push(s); undo.push({ k: k, s: s }); live[id] = { s: s, o: o, k: 0 };
+      if (c.setPointerCapture && e.pointerId !== undefined) try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    }
+    function move(e, id) {
+      var l = live[id]; if (!l) return;
+      e.preventDefault();
+      var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [], p = l.s.p;
+      (ev.length ? ev : [e]).forEach(function (m) {
+        var q = at(m, l.o), z = p[p.length - 1];
+        if (Math.abs(q[0] - z[0]) + Math.abs(q[1] - z[1]) > 0.0006) p.push(q);
+      });
+      if (p.length > 2 && p.length - 1 > l.k) { line(c.getContext('2d'), l.s, l.o, l.k); l.k = p.length - 1; }
+    }
+    function up(id) { if (live[id]) { delete live[id]; paint(); } }
+    if (window.PointerEvent) {
+      c.addEventListener('pointerdown', function (e) { down(e, e.pointerId); });
+      c.addEventListener('pointermove', function (e) { move(e, e.pointerId); });
+      ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function (e) { up(e.pointerId); }); });
+    } else {
+      c.addEventListener('mousedown', function (e) { down(e, 'm'); });
+      c.addEventListener('mousemove', function (e) { move(e, 'm'); });
+      window.addEventListener('mouseup', function () { up('m'); });
+      var each = function (f) { return function (e) { if (pen) e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { f({ clientX: t.clientX, clientY: t.clientY, preventDefault: function () {} }, t.identifier); }); }; };
+      c.addEventListener('touchstart', each(down)); c.addEventListener('touchmove', each(move)); c.addEventListener('touchend', each(function (e, id) { up(id); }));
+    }
+  }
+  function penAct(k) {
+    var st = app.querySelector('.stage'), i, u, old;
+    if (k === 'up' || k === 'down') { st.scrollTop += (k === 'down' ? 0.45 : -0.45) * st.clientHeight; return; }
+    if (k === 'undo') {
+      for (i = undo.length - 1; i >= 0; i--) if (keys.indexOf(undo[i].k) >= 0) break;
+      if (i < 0) return;
+      u = undo.splice(i, 1)[0];
+      if (u.old) keys.forEach(function (n, m) { ink[n] = u.old[m]; });
+      else ink[u.k] = ink[u.k].filter(function (s) { return s !== u.s; });
+      paint(); return;
+    }
+    if (k === 'clear') {
+      old = keys.map(function (n) { return ink[n] || []; });
+      if (old.some(function (a) { return a.length; })) { keys.forEach(function (n) { ink[n] = []; }); undo.push({ k: keys[keys.length - 1], old: old }); paint(); }
+      return;
+    }
+    if (k === 'toggle') pen = !pen; else if (k === 'w') thick = !thick; else tool = k;
+    i = st.scrollTop; route(); app.querySelector('.stage').scrollTop = i;
   }
   function isFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
   function full() {
@@ -154,6 +249,7 @@
   }
   function act(b) {
     if (b.getAttribute('data-size')) resize(+b.getAttribute('data-size'));
+    else if (b.getAttribute('data-pen')) penAct(b.getAttribute('data-pen'));
     else if (b.getAttribute('data-full')) full();
     else if (b.getAttribute('data-part')) { part = b.getAttribute('data-part'); route(); }
     else if (b.getAttribute('data-go')) {
