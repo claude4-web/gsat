@@ -1,0 +1,191 @@
+/* 學測數學歷屆試題。題目資料在 data.js，圖片在 img 資料夾。 */
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var YEARS = DATA.years, SUBJ = { A: '數學 A', B: '數學 B' };
+  var KIND = { s: '單選', m: '多選', f: '選填', g: '題組' };
+
+  // 每題：年份、科別、題號、主單元、副單元、占分
+  var Q = DATA.questions;
+  function pick(s, u, y) {
+    return Q.filter(function (q) { return q.s === s && q.u === u && (!y || q.y === y); });
+  }
+  function points(list) { return list.reduce(function (a, q) { return a + q.p; }, 0); }
+  function count(list) { return list.reduce(function (a, q) { return a + (q.g ? 3 : 1); }, 0); }
+  function no(q) { return q.g ? '18–20' : String(q.n); }
+  function key(q) { return q.y + '-' + q.n; }
+  function average(s, u) { return Math.round(points(pick(s, u)) / YEARS.length * 10) / 10; }
+  function parts(q) { return q.g ? ['stem', '18', '19', '20'] : [String(q.n)]; }
+  function image(q, part, lazy) {
+    var f = q.y + q.s + '-' + part, d = DATA.size[f];
+    var what = part === 'stem' ? '第 18–20 題共同題幹' : '第 ' + part + ' 題';
+    return '<img src="img/' + f + '.png" width="' + d[0] + '" height="' + d[1] + '"' +
+      (lazy ? ' loading="lazy"' : '') + ' alt="' + q.y + ' 學測數' + q.s + ' ' + what + '" draggable="false">';
+  }
+  function seg(s, tail) {
+    return '<div class="seg">' + ['A', 'B'].map(function (k) {
+      return '<a href="#' + k + (tail || '') + '"' + (k === s ? ' class="on" aria-current="true"' : '') + '>' + SUBJ[k] + '</a>';
+    }).join('') + '</div>';
+  }
+  function dot(v, href, label) {
+    var small = window.innerWidth <= 760, d = Math.round((small ? 8.6 : 12.8) * Math.sqrt(v));
+    var st = 'style="width:' + d + 'px;height:' + d + 'px;line-height:' + d + 'px;font-size:' + Math.max(small ? 13 : 16, Math.round(d * 0.44)) + 'px"';
+    return href ? '<a class="d" ' + st + ' href="' + href + '" aria-label="' + label + '">' + v + '</a>' : '<span class="d" ' + st + '>' + v + '</span>';
+  }
+
+  function home(s) {
+    var rows = DATA.units[s].map(function (name, i) {
+      var u = i + 1;
+      return '<tr><th scope="row"><a href="#' + s + '-' + u + '"><i>' + u + '</i>' + name + '</a></th>' +
+        YEARS.map(function (y) {
+          var v = points(pick(s, u, y));
+          return '<td>' + (v ? dot(v, '#' + s + '-' + u + '-' + y, name + '，' + y + ' 年占 ' + v + ' 分') : '') + '</td>';
+        }).join('') + '<td class="avg">' + average(s, u) + '<s style="text-decoration:none"> 分</s></td></tr>';
+    }).join('');
+    app.innerHTML = '<div class="home"><div class="top"><div><h1>學測數學歷屆試題</h1>' +
+      '<p>點單元名稱看五年的題目，點圈圈只看那一年</p></div>' + seg(s) + '</div>' +
+      '<table class="m"><thead><tr><th scope="col">單元</th>' +
+      YEARS.map(function (y) { return '<td>' + y + '</td>'; }).join('') +
+      '<td class="avg">五年<wbr>平均</td></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="foot"><div class="lg">' + dot(5) + dot(10) + dot(20) +
+      '圈裡的數字是當年占分，圈越大占分越高</div>' + source() + '</div></div>';
+    document.title = '學測數學歷屆試題｜' + SUBJ[s];
+  }
+  function source() {
+    return '<p class="src">試題來源：財團法人大學入學考試中心基金會，111–115 學年度學科能力測驗</p>';
+  }
+
+  function unit(s, u, y) {
+    var names = DATA.units[s], list = pick(s, u, y), all = pick(s, u), base = '#' + s + '-' + u;
+    var side = names.map(function (n, i) {
+      return '<a class="u' + (i + 1 === u ? ' on' : '') + '" href="#' + s + '-' + (i + 1) + '"><i>' + (i + 1) + '</i>' + n + '</a>';
+    }).join('');
+    var sel = '<select class="pick" aria-label="切換單元">' + names.map(function (n, i) {
+      return '<option value="' + (i + 1) + '"' + (i + 1 === u ? ' selected' : '') + '>' + (i + 1) + '　' + n + '</option>';
+    }).join('') + '</select>';
+    var yr = '<a href="' + base + '"' + (y ? '' : ' class="on"') + '>全部年份</a>' + YEARS.map(function (k) {
+      return pick(s, u, k).length ? '<a href="' + base + '-' + k + '"' + (k === y ? ' class="on"' : '') + '>' + k + '</a>' : '<span title="這一年沒有考這個單元">' + k + '</span>';
+    }).join('');
+    var root = base + '-' + (y || 'all') + '-';
+    var body = list.map(function (q) {
+      var link = root + key(q);
+      return '<section><header><span class="no">' + no(q) + '</span><span class="t"><b>' + q.y + ' 學測數' + q.s + '</b>' + KIND[q.k] +
+        (q.v.length ? '<em>副單元：' + q.v.map(function (v) { return names[v - 1]; }).join('、') + '</em>' : '') +
+        '</span><a class="p" href="' + link + '">' + (window.innerWidth <= 760 ? '放大' : '投影這題') + '</a></header><a class="q" href="' + link + '" tabindex="-1">' +
+        parts(q).map(function (p) { return image(q, p, true); }).join('') + '</a></section>';
+    }).join('');
+    if (!list.length) body = '<p class="none">' + (y ? y + ' 年沒有考這個單元。<a href="' + base + '">看其他年份</a>' : '這五年沒有以這個單元為主的題目。') + '</p>';
+    app.innerHTML = '<div class="unit"><nav><div class="in"><a class="back" href="#' + s + '">回單元表</a>' + seg(s, '-' + u) + side + sel + '</div></nav>' +
+      '<main><h1>' + names[u - 1] + '</h1><p class="sum">五年共 ' + count(all) + ' 題，平均每年 <b>' + average(s, u) + ' 分</b></p>' +
+      '<div class="bar"><div class="yr">' + yr + '</div>' + (list.length ? '<a class="go" href="' + root + key(list[0]) + '">從第一題開始投影</a>' : '') + '</div>' +
+      body + source() + '</main></div>';
+    app.querySelector('.pick').onchange = function () { location.hash = '#' + s + '-' + this.value; };
+    document.title = names[u - 1] + '｜學測' + SUBJ[s];
+  }
+
+  // 投影：題目圖的寬度以畫面寬度的百分比計。沒調過大小時，自動縮到一個畫面放得下
+  var STEPS = [50, 60, 70, 80, 93, 110, 130, 160, 200], size = null, part = '18', wasProj = false, inside = false;
+  function width() {
+    if (size) return size;
+    var w = window.innerWidth, st = app.querySelector('.stage'), im = app.querySelectorAll('.stage img'), i = 4, k, h;
+    if (w <= 760) return w < window.innerHeight ? 160 : 93;
+    for (; i > 0; i--) {
+      for (h = 60, k = 0; k < im.length; k++) h += w * STEPS[i] / 100 * im[k].getAttribute('height') / im[k].getAttribute('width') + 14;
+      if (h <= st.clientHeight) break;
+    }
+    return STEPS[i];
+  }
+  function fit() {
+    var im = app.querySelectorAll('.stage img'), w = width(), i;
+    for (i = 0; i < im.length; i++) im[i].style.width = w + 'vw';
+  }
+  function resize(d) {
+    var w = width(), i = 0;
+    while (i < STEPS.length - 1 && STEPS[i] < w) i++;
+    size = STEPS[Math.max(0, Math.min(STEPS.length - 1, i + d))];
+    fit();
+  }
+  function project(s, u, y, k) {
+    var list = pick(s, u, y), at = -1;
+    list.forEach(function (q, i) { if (key(q) === k) at = i; });
+    if (at < 0) { location.replace('#' + s + '-' + u); return; }
+    var q = list[at], root = '#' + s + '-' + u + '-' + (y || 'all') + '-', back = '#' + s + '-' + u + (y ? '-' + y : '');
+    var show = q.g ? ['stem', part] : parts(q), name = q.y + ' 學測數' + q.s + '　第 ' + no(q) + ' 題';
+    // 題組依 18、19、20 的順序走完，才換下一則
+    function step(d, text) {
+      var n = q.g ? +part + d : 0, more = q.g && n >= 18 && n <= 20, to = more ? q : list[at + d];
+      return to ? '<a href="' + root + key(to) + '" data-go="' + (d > 0 ? 'next' : 'prev') + '" data-to="' + (more ? n : d < 0 ? 20 : 18) + '">' + text + '</a>' : '<a class="off" aria-disabled="true">' + text + '</a>';
+    }
+    var old = app.querySelector('.proj');
+    var html = '<div class="stage"><p class="cap">' + name + '</p>' + show.map(function (p) { return image(q, p); }).join('') + '</div>' +
+      (q.g ? '<div class="sub">' + ['18', '19', '20'].map(function (p) { return '<button data-part="' + p + '"' + (p === part ? ' class="on"' : '') + '>第 ' + p + ' 題</button>'; }).join('') + '</div>' : '') +
+      '<div class="ctl"><a href="' + back + '" data-exit="1">離開</a><button data-size="-1">字小</button><button data-size="1">字大</button><button class="fs" data-full="1">全螢幕</button>' +
+      '<div class="mid">' + name + '<small>' + DATA.units[s][u - 1] + '　' + (at + 1) + '／' + list.length + '</small></div>' +
+      '<div class="r">' + step(-1, '上一題') + step(1, '下一題') + '</div></div>';
+    if (old) old.innerHTML = html; else app.innerHTML = '<div class="proj">' + html + '</div>';
+    fit();
+    document.title = q.y + ' 第 ' + no(q) + ' 題｜' + DATA.units[s][u - 1];
+    [list[at + 1], list[at - 1]].forEach(function (n) { if (n) parts(n).forEach(function (p) { new Image().src = 'img/' + n.y + n.s + '-' + p + '.png'; }); });
+  }
+  function isFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function full() {
+    var d = document, e = d.documentElement, f = isFull() ? d.exitFullscreen || d.webkitExitFullscreen : e.requestFullscreen || e.webkitRequestFullscreen;
+    var r = f && f.call(isFull() ? d : e);
+    if (r && r.catch) r.catch(function () {});
+  }
+
+  // 網址：#A、#A-9、#A-9-112、#A-9-all-112-2（科別-單元-年份-題目）
+  var pos = {}, last = null;
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function route() {
+    var h = location.hash.replace(/^#/, ''), a = h.split('-'), s = a[0] === 'B' ? 'B' : 'A', u = parseInt(a[1], 10);
+    if (last !== null && !wasProj) pos[last] = window.pageYOffset;
+    var y = a[2] && a[2] !== 'all' ? parseInt(a[2], 10) : 0, isUnit = u >= 1 && u <= DATA.units[s].length;
+    if (YEARS.indexOf(y) < 0) y = 0;
+    if (isUnit && a[3]) {
+      if (!wasProj) { part = '18'; size = null; inside = last !== null; }
+      wasProj = true;
+      project(s, u, y, a[3] + '-' + a[4]);
+      return;
+    }
+    if (isUnit) unit(s, u, y); else home(s);
+    window.scrollTo(0, wasProj || !isUnit ? pos[h] || 0 : 0);
+    wasProj = false; last = h;
+  }
+  function act(b) {
+    if (b.getAttribute('data-size')) resize(+b.getAttribute('data-size'));
+    else if (b.getAttribute('data-full')) full();
+    else if (b.getAttribute('data-part')) { part = b.getAttribute('data-part'); route(); }
+    else if (b.getAttribute('data-go')) {
+      part = b.getAttribute('data-to');
+      if (b.getAttribute('href') === location.hash) route(); else location.replace(b.getAttribute('href'));
+    } else if (b.getAttribute('data-exit')) {
+      if (isFull()) full();
+      if (inside) history.back(); else location.replace(b.getAttribute('href'));
+    } else return false;
+    return true;
+  }
+  app.addEventListener('click', function (e) {
+    var b = e.target;
+    while (b && b !== app) { if (act(b)) { e.preventDefault(); return; } b = b.parentNode; }
+  });
+  app.addEventListener('contextmenu', function (e) { if (e.target.tagName === 'IMG') e.preventDefault(); });
+  document.addEventListener('keydown', function (e) {
+    if (!wasProj || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key, b, st = app.querySelector('.stage');
+    if (k === 'ArrowDown' || k === 'ArrowUp') st.scrollTop += k === 'ArrowDown' ? 120 : -120;
+    else if (k === '+' || k === '=') resize(1);
+    else if (k === '-') resize(-1);
+    else {
+      b = k === 'ArrowRight' || k === 'PageDown' ? '[data-go="next"]' : k === 'ArrowLeft' || k === 'PageUp' ? '[data-go="prev"]' : k === 'Escape' ? '[data-exit]' : '';
+      if (!b) return;
+      b = app.querySelector(b); if (b) act(b);
+    }
+    e.preventDefault();
+  });
+  window.addEventListener('hashchange', route);
+  var t; window.addEventListener('resize', function () {
+    clearTimeout(t); t = setTimeout(function () { if (app.querySelector('.proj')) fit(); else if (app.querySelector('.home')) route(); }, 150);
+  });
+  route();
+})();
