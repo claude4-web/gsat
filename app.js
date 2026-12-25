@@ -119,7 +119,7 @@
       return to ? '<a href="' + root + key(to) + '" data-go="' + (d > 0 ? 'next' : 'prev') + '" data-to="' + (more ? n : d < 0 ? 20 : 18) + '">' + text + '</a>' : '<a class="off" aria-disabled="true">' + text + '</a>';
     }
     var old = app.querySelector('.proj');
-    var html = '<div class="stage"><div class="pad"><p class="cap">' + name + '</p>' + show.map(function (p) { return image(q, p); }).join('') + '<canvas></canvas></div></div>' +
+    var html = '<div class="stage"><div class="pad"><p class="cap">' + name + '</p>' + show.map(function (p) { return image(q, p); }).join('') + '<canvas></canvas></div></div><div class="ring"></div>' +
       (q.g ? '<div class="sub">' + ['18', '19', '20'].map(function (p) { return '<button data-part="' + p + '"' + (p === part ? ' class="on"' : '') + '>第 ' + p + ' 題</button>'; }).join('') + '</div>' : '') +
       penBar() + '<div class="ctl"><a href="' + back + '" data-exit="1">離開</a><button data-size="-1">字小</button><button data-size="1">字大</button><button class="fs" data-full="1">全螢幕</button><button class="wr' + (pen ? ' on' : '') + '" data-pen="toggle" aria-pressed="' + pen + '">手寫</button>' +
       '<div class="mid">' + name + '<small>' + DATA.units[s][u - 1] + '　' + (at + 1) + '／' + list.length + '</small></div>' +
@@ -134,12 +134,15 @@
     [list[at + 1], list[at - 1]].forEach(function (n) { if (n) parts(n).forEach(function (p) { new Image().src = 'img/' + n.y + n.s + '-' + p + '.png'; }); });
   }
   // 手寫：筆跡的座標以題目圖的左上角和寬度為準，字放大縮小時筆跡會跟著題目走。只留在這個分頁，重新整理就清掉
-  var pen = false, tool = 'k', thick = false, ink = {}, undo = [], keys = [], seq = 0;
+  var pen = false, tool = 'k', thick = false, rub = 1, ink = {}, undo = [], keys = [];
   var COLOR = { k: '#111C2E', b: '#1A66D6', r: '#D93025' };
+  // 板擦：小、中、大。大小跟著螢幕，題目縮小時板擦不會變小
+  var RUB = [['小', 0.024], ['中', 0.065], ['大', 0.14]];
+  function rubSize() { return Math.max(28, RUB[rub][1] * Math.min(window.innerWidth, window.innerHeight * 1.8)); }
   function penBar() {
     if (!pen) return '';
     function t(k, text) { return '<button data-pen="' + k + '" class="t-' + k + (k === tool || (k === 'w' && thick) ? ' on' : '') + '">' + text + '</button>'; }
-    return '<div class="bar2">' + t('k', '黑') + t('b', '藍') + t('r', '紅') + t('w', '粗') + '<i></i>' + t('e', '板擦') + t('undo', '復原') + t('clear', '清空') + '<i></i>' + t('up', '往上') + t('down', '往下') + '</div>';
+    return '<div class="bar2">' + t('k', '黑') + t('b', '藍') + t('r', '紅') + t('w', '粗') + '<i></i><span class="rub"><b data-pen="e">板擦</b>' + RUB.map(function (r, n) { return '<button data-pen="e' + n + '" aria-label="' + r[0] + '板擦"' + (tool === 'e' && n === rub ? ' class="on"' : '') + '>' + r[0] + '</button>'; }).join('') + '</span>' + t('undo', '復原') + t('clear', '清空') + '<i></i>' + t('up', '往上') + t('down', '往下') + '</div>';
   }
   function base() {
     var a = app.querySelector('.stage img').getBoundingClientRect(), b = app.querySelector('.pad').getBoundingClientRect();
@@ -161,13 +164,21 @@
   function paint() {
     var c = app.querySelector('.stage canvas'), pad = app.querySelector('.pad'); if (!c) return;
     c.style.width = c.style.height = '0';
-    var w = pad.offsetWidth, h = pad.offsetHeight, d = Math.min(window.devicePixelRatio || 1, 2), g = c.getContext('2d'), all = [], o;
+    var w = pad.offsetWidth, h = pad.offsetHeight, d = Math.min(window.devicePixelRatio || 1, 2), g = c.getContext('2d'), o;
     while (w * h * d * d > 16e6 && d > 0.5) d /= 1.25;
     c.width = Math.round(w * d); c.height = Math.round(h * d); c.style.width = w + 'px'; c.style.height = h + 'px';
     g.setTransform(d, 0, 0, d, 0, 0);
-    keys.forEach(function (k) { all = all.concat(ink[k] || []); });
     o = base();
-    all.sort(function (a, b) { return a.n - b.n; }).forEach(function (s) { line(g, s, o); });
+    // 題組的題幹和小題各畫一層，板擦只擦掉自己那一層，換小題時不會擦到別題的字
+    keys.forEach(function (k, i) {
+      var list = ink[k] || [], t = c, q = g;
+      if (i && list.some(function (s) { return s.c === 'e'; })) {
+        t = document.createElement('canvas'); t.width = c.width; t.height = c.height; q = t.getContext('2d'); q.setTransform(d, 0, 0, d, 0, 0);
+      }
+      list.forEach(function (s) { line(q, s, o); });
+      g.globalCompositeOperation = 'source-over';
+      if (t !== c) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t, 0, 0); g.setTransform(d, 0, 0, d, 0, 0); }
+    });
   }
   function listen(c) {
     var live = {};
@@ -175,13 +186,17 @@
     function down(e, id) {
       if (!pen || e.button > 0) return;
       e.preventDefault();
-      var o = base(), pt = at(e, o), k = keys.length > 1 && pt[1] * o.w > o.h ? keys[1] : keys[0];
-      var s = { c: tool, w: (tool === 'e' ? 44 : thick ? 9 : 4.5) / 1786, p: [pt], n: ++seq };
-      (ink[k] = ink[k] || []).push(s); undo.push({ k: k, s: s }); live[id] = { s: s, o: o, k: 0 };
+      var o = base(), pt = at(e, o), to = tool === 'e' ? keys : [keys.length > 1 && pt[1] * o.w > o.h ? keys[1] : keys[0]];
+      var s = { c: tool, w: tool === 'e' ? rubSize() / o.w : (thick ? 9 : 4.5) / 1786, p: [pt] };
+      to.forEach(function (k) { (ink[k] = ink[k] || []).push(s); });
+      undo.push({ k: to[to.length - 1], s: s, to: to }); live[id] = { s: s, o: o, k: 0 };
+      if (tool === 'e') { line(c.getContext('2d'), s, o); ring(e); }
       if (c.setPointerCapture && e.pointerId !== undefined) try { c.setPointerCapture(e.pointerId); } catch (x) {}
     }
     function move(e, id) {
-      var l = live[id]; if (!l) return;
+      var l = live[id];
+      if (tool === 'e' && (l || (e.pointerType && e.pointerType !== 'touch'))) ring(e);
+      if (!l) return;
       e.preventDefault();
       var ev = e.getCoalescedEvents ? e.getCoalescedEvents() : [], p = l.s.p;
       (ev.length ? ev : [e]).forEach(function (m) {
@@ -190,17 +205,24 @@
       });
       if (p.length > 2 && p.length - 1 > l.k) { line(c.getContext('2d'), l.s, l.o, l.k); l.k = p.length - 1; }
     }
-    function up(id) { if (live[id]) { delete live[id]; paint(); } }
+    function up(id, touch) { if (touch) ring(); if (live[id]) { delete live[id]; paint(); } }
+    // 圓圈：讓老師看到板擦會擦到多大的範圍
+    function ring(e) {
+      var r = app.querySelector('.ring'), w = rubSize(); if (!r) return;
+      r.style.display = e && pen && tool === 'e' ? 'block' : 'none';
+      if (e) { r.style.width = r.style.height = w + 'px'; r.style.left = e.clientX - w / 2 + 'px'; r.style.top = e.clientY - w / 2 + 'px'; }
+    }
     if (window.PointerEvent) {
       c.addEventListener('pointerdown', function (e) { down(e, e.pointerId); });
       c.addEventListener('pointermove', function (e) { move(e, e.pointerId); });
-      ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function (e) { up(e.pointerId); }); });
+      ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function (e) { up(e.pointerId, e.pointerType !== 'mouse'); }); });
+      c.addEventListener('pointerleave', function () { ring(); });
     } else {
       c.addEventListener('mousedown', function (e) { down(e, 'm'); });
       c.addEventListener('mousemove', function (e) { move(e, 'm'); });
-      window.addEventListener('mouseup', function () { up('m'); });
+      window.addEventListener('mouseup', function () { up('m', true); });
       var each = function (f) { return function (e) { if (pen) e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { f({ clientX: t.clientX, clientY: t.clientY, preventDefault: function () {} }, t.identifier); }); }; };
-      c.addEventListener('touchstart', each(down)); c.addEventListener('touchmove', each(move)); c.addEventListener('touchend', each(function (e, id) { up(id); }));
+      c.addEventListener('touchstart', each(down)); c.addEventListener('touchmove', each(move)); c.addEventListener('touchend', each(function (e, id) { up(id, true); }));
     }
   }
   function penAct(k) {
@@ -211,7 +233,7 @@
       if (i < 0) return;
       u = undo.splice(i, 1)[0];
       if (u.old) keys.forEach(function (n, m) { ink[n] = u.old[m]; });
-      else ink[u.k] = ink[u.k].filter(function (s) { return s !== u.s; });
+      else u.to.forEach(function (n) { ink[n] = ink[n].filter(function (s) { return s !== u.s; }); });
       paint(); return;
     }
     if (k === 'clear') {
@@ -219,7 +241,7 @@
       if (old.some(function (a) { return a.length; })) { keys.forEach(function (n) { ink[n] = []; }); undo.push({ k: keys[keys.length - 1], old: old }); paint(); }
       return;
     }
-    if (k === 'toggle') pen = !pen; else if (k === 'w') thick = !thick; else tool = k;
+    if (k === 'toggle') pen = !pen; else if (k === 'w') thick = !thick; else if (k.charAt(0) === 'e') { tool = 'e'; if (k.length > 1) rub = +k.charAt(1); } else tool = k;
     i = st.scrollTop; route(); app.querySelector('.stage').scrollTop = i;
   }
   function isFull() { return document.fullscreenElement || document.webkitFullscreenElement; }
