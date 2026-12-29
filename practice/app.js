@@ -16,7 +16,7 @@ function num(a,b){a=a+'';b=b+'';return (parseFloat(a)-parseFloat(b))||(a<b?-1:a>
 function pic(f){return '<img src="'+(window.IMG?IMG[f[0]]:'img/'+f[0]+'.png')+'" width="'+f[1]+'" height="'+f[2]+'" alt="題目圖 '+f[0]+'" draggable="false">';}
 
 /* 練題紀錄：{codes:[題單代碼], lists:{代碼:[題目]}, done:{題目:得分比例}} */
-var KEY='whsh-review-practice',mem={codes:[],lists:{},done:{}};
+var KEY='whsh-review-practice',mem={codes:[],lists:{},done:{},set:[]};
 function store(){if(S.pre)return S.pre;try{var d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.codes)mem=d;}catch(e){}return mem;}
 function keep(d){if(S.pre)return;mem=d;try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}}
 
@@ -48,14 +48,14 @@ function unitFor(q,d){for(var i=0;i<d.w.length;i++)if(d.w[i].u===q.u||(q.v||[]).
 
 /* ---------- 學生 ---------- */
 function squares(k){
-  var h='',i;if(k.n<=12)for(i=0;i<k.n;i++)h+='<i'+(i<k.c?' class="ok"':'')+'></i>';
-  return '<div class="sq">'+h+'<span'+(h?'':' style="margin-left:0"')+'>'+k.n+' 題對 '+k.c+' 題</span></div>';
+  var h='',i;if(k.n<=8)for(i=0;i<k.n;i++)h+='<i'+(i<k.c?' class="ok"':'')+'></i>';else h='<u><s style="width:'+(k.c/k.n*100).toFixed(1)+'%"></s></u>';
+  return '<div class="sq">'+h+'<span>'+k.n+' 題對 '+k.c+' 題</span></div>';
 }
 function vStudent(){
   if(!S.code)return vCode();
   var d=open(S.code),L=listFor(S.code,d),st=store(),h,i,q,r,few=d.w.some(function(k){return k.few;});
   if(S.q>=0&&L[S.q])return vQ(d,L);
-  h='<h1>'+d.sub.name+'　'+(d.w.length?'先練'+(d.w.length>1?'這幾個':'這個')+'單元':'沒有掉分的單元')+'</h1><p class="lead">'+d.ne+' 次複習考合計，掉分最多的排前面'+(few?'。題數還少的單元先當參考，多考幾次會更準':'')+'</p><ul class="weak">';
+  h=tabs()+'<h1>'+d.sub.name+'　'+(d.w.length?'先練'+(d.w.length>1?'這幾個':'這個')+'單元':'沒有掉分的單元')+'</h1><p class="lead">'+d.ne+' 次複習考合計，掉分最多的排前面'+(few?'。題數還少的單元先當參考，多考幾次會更準':'')+'</p><ul class="weak">';
   d.w.forEach(function(k){h+='<li><div class="u">'+esc(k.u)+(k.few?'<span class="few">只考過 '+k.n+' 題，先當參考</span>':'')+'</div>'+squares(k)+'<div class="lost"><small>掉</small> <span class="n">'+pts(k.lost)+'</span> <small>分</small></div></li>';});
   h+='</ul>';
   if(L.length){
@@ -68,10 +68,17 @@ function vStudent(){
   h+='<p class="foot">'+(S.pre?'這是老師預覽，練習不會留下紀錄。':'練習紀錄只存在這台裝置的瀏覽器。')+'<br>題單代碼　<b class="n">'+S.code+'</b>'+'</p><button class="link" data-leave="1">'+(S.pre?'回老師畫面':'換一份題單')+'</button>';
   return h;
 }
+/* 同一位學生的各科題單，切換用 */
+function tabs(){
+  var L=(store().set||[]);if(L.length<2||L.indexOf(S.code)<0)return '';
+  return '<div class="seg subs">'+L.map(function(c){var d=open(c);return d?'<button data-tab="'+c+'" class="'+(c===S.code?'on':'')+'" aria-pressed="'+(c===S.code)+'">'+d.sub.name+'</button>':'';}).join('')+'</div>';
+}
+/* 一位學生全部科目的代碼 */
+function allCodes(id,sub,code){return subsWith().map(function(s){return s.id===sub?code:codeOf(s.id,exams(s.id),id).code;}).filter(Boolean);}
 function vCode(){
   var st=store(),h='<h1>考完複習考，接著練哪幾題？</h1><p class="lead">輸入老師發的題單代碼，裡面沒有姓名和學號</p><form class="code" id="cf"><input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如 '+demoCode().slice(0,5)+'-…" aria-label="題單代碼" value="'+esc(S.typed||'')+'"><button class="btn go big" type="submit">看我的題單</button></form>';
   if(S.err)h+='<p class="bad" role="alert">'+S.err+'</p>';
-  if(FAKE)h+='<div class="acts"><button class="btn" data-demo="1">沒有代碼，先看示範學生</button></div>';
+  if(FAKE&&!KIOSK)h+='<div class="acts"><button class="btn" data-demo="1">沒有代碼，先看示範學生（全科）</button></div>';
   if(st.codes.length){
     h+='<div class="mine"><h2>這台裝置用過的題單</h2>';
     st.codes.forEach(function(c){var d=open(c);if(d)h+='<div class="row"><b>'+d.sub.name+'</b><span>'+d.w.map(function(k){return '<span class="k">'+esc(k.u)+'</span>';}).join('')+'</span><button class="btn" data-code="'+c+'">打開</button></div>';});
@@ -82,14 +89,14 @@ function vCode(){
 function demoCode(){var es=exams('ma');return FAKE&&es.length?codeOf('ma',es,'D20131').code:'9R308';}
 function enter(c,pre){
   var d=open(c),st;if(!d){S.err=CORE.clean(c)?'這個代碼對不起來，請再檢查一次有沒有打錯。':'請輸入代碼。';S.typed=c;return false;}
-  c=CORE.fmt(CORE.clean(c));S.err='';S.typed='';S.code=c;S.q=-1;S.full=false;S.pre=pre?{codes:[],lists:{},done:{}}:null;
-  if(!pre){st=store();st.codes=[c].concat(st.codes.filter(function(x){return x!==c;})).slice(0,12);keep(st);}
+  c=CORE.fmt(CORE.clean(c));S.err='';S.typed='';S.code=c;S.q=-1;S.full=false;S.pre=pre?{codes:[],lists:{},done:{},set:pre}:null;
+  if(!pre){st=store();if(st.codes.indexOf(c)<0)st.codes=[c].concat(st.codes).slice(0,18);if((st.set||[]).indexOf(c)<0)st.set=[];keep(st);}
   return true;
 }
 function vQ(d,L){
   var q=L[S.q],i,h,o,r,a=Q.pick;
   h='<div class="q"><div class="bar"><h1>'+esc(q.src)+'　第 '+esc(q.no)+' 題</h1><button class="link" data-list="1">回題單</button></div><p class="lead">'+esc(unitFor(q,d))+'　'+KN[q.k]+'　題單第 '+(S.q+1)+'／'+L.length+' 題</p>';
-  h+=q.img?'<div class="swipe"><span>'+(Z?'':'題目可以左右滑動')+'</span><button class="link" data-zoom="1">'+(Z?'放大看字':'縮小看整題')+'</button></div><div class="pic'+(Z?' fit':'')+'">'+q.img.map(pic).join('')+'</div>':'<div class="paper">題目請看紙本：<b>'+esc(q.src)+' 第 '+esc(q.no)+' 題</b></div>';
+  h+=q.img?'<div class="swipe"><span>'+(Z?'':'題目可以左右滑動')+'</span><button class="link" data-zoom="1">'+(Z?'放大看字':'縮小看整題')+'</button></div><div class="pic'+(Z?' fit':'')+'">'+q.img.map(pic).join('')+'</div>':paper(q);
   if(q.k==='f'){
     h+='<p class="how">照題目的圈號，一格填一個數字或負號</p><div class="box">';
     for(i=0;i<q.a.length;i++)h+='<label>'+(q.a.length>1?esc(q.no)+'-'+(i+1):'第 '+esc(q.no)+' 題')+'<input type="text" inputmode="text" maxlength="1" autocomplete="off" data-b="'+i+'" value="'+esc(a[i]||'')+'"'+(Q.done?' disabled':'')+'></label>';
@@ -102,12 +109,19 @@ function vQ(d,L){
   }
   if(!Q.done)return h+'<div class="acts"><button class="btn go big" data-check="1" id="chk"'+(ready(q)?'':' disabled')+'>對答案</button></div></div>';
   r=CORE.frac(q,a.join(''));
-  h+='<p class="res'+(r>=1?'':' no')+'" role="status">'+(r>=1?'答對了':(r>0?'部分對，這題拿 '+Math.round(r*100)+'% 的分數。':'這題沒拿到分。')+'答案是 '+(q.k==='s'||q.k==='m'?q.a.split('').join('、'):q.a.split('').join('　')))+'</p><div class="acts">';
+  h+='<p class="res'+(r>=1?'':' no')+'" role="status">'+(r>=1?'答對了':(r>0?'部分對，這題拿 '+Math.round(r*100)+'% 的分數。':'這題沒拿到分。')+'<span class="nw">答案是 '+(q.k==='s'||q.k==='m'?q.a.split('').join('、'):q.a.split('').join('　'))+'</span>')+'</p><div class="acts">';
   h+=(S.q+1<L.length?'<button class="btn go big" data-go="'+(S.q+1)+'">下一題</button>':'<button class="btn go big" data-list="1">練完了，回題單</button>')+(r<1?'<button class="btn big" data-again="1">這題再試一次</button>':'')+'</div></div>';
   return h;
 }
+/* 國英社自的題目不放在網站上，連到大考中心原卷的那一頁。印在卷上的頁碼比 PDF 少 1（封面沒有編號） */
+function sheetURL(q){return PAPER[q.src]+'#page='+q.pg;}
+function paper(q){
+  if(!q.pg)return '<div class="paper">題目請看紙本：<b>'+esc(q.src)+' 第 '+esc(q.no)+' 題</b></div>';
+  return '<div class="paper"><a class="btn go big" href="'+esc(sheetURL(q))+'" target="_blank" rel="noopener">看題目（大考中心原卷）</a><p>從卷上印的第 '+(q.pg-1)+' 頁看起，找第 '+esc(q.no)+' 題</p></div>';
+}
 /* 選項個數看同出處、同單元的其他題，不會因為這題的答案是 E 才多出一個 */
 function choices(q){
+  if(q.o)return q.o;
   if(!/[A-Z]/.test(q.a))return '12345';if(q.u==='文意選填')return 'ABCDEFGHIJ';if(q.k==='m'||q.s==='sci'||q.u==='篇章結構')return 'ABCDE';
   var m='D';bankOf(q.s).forEach(function(x){if(x.src===q.src&&x.u===q.u&&x.k==='s'&&/^[A-Z]$/.test(x.a)&&x.a>m)m=x.a;});return m>'E'?'ABCDEFGHIJ':m>'D'?'ABCDE':'ABCD';
 }
@@ -120,12 +134,12 @@ function vTeacher(){
   var ss=subsWith();if(!ss.length)return '<h1>還沒有考試資料</h1><p class="lead">先到「資料」匯入。</p>';
   if(!exams(T.sub).length)T.sub=ss[0].id;
   var all=exams(T.sub),es=chosen(),cl,ids,g,h,i,k,st,low=0,few=[];if(!es.length){T.ex='';es=all;}
-  cl=classes(es);if(T.cls!=='*'&&cl.indexOf(T.cls)<0)T.cls=cl[0];
+  cl=classes(es);if(T.want&&cl.indexOf(T.want)>=0)T.cls=T.want;if(T.cls!=='*'&&cl.indexOf(T.cls)<0)T.cls=cl[0];
   st=roster(es).filter(function(s){return T.cls==='*'||s.cls===T.cls;});ids=st.map(function(s){return s.id;});g=CORE.group(es,ids);
   var who={};st.forEach(function(s){s.r=codeOf(T.sub,es,s.id);s.r.w.forEach(function(k){(who[k.u]=who[k.u]||[]).push(s);});});
   h='<h1>這個班先補哪個單元？</h1><div class="seg" style="margin-top:14px">'+ss.map(function(s){return '<button data-sub="'+s.id+'" class="'+(s.id===T.sub?'on':'')+'" aria-pressed="'+(s.id===T.sub)+'">'+s.name+'</button>';}).join('')+'</div>';
   h+='<div class="pick"><label>班級<select id="cls">'+cl.map(function(c){return opt(c,c,T.cls);}).join('')+opt('*','全部班級',T.cls)+'</select></label><label>考試<select id="exs">'+opt('','全部合計（'+all.length+' 次）',T.ex)+all.map(function(e,i){return opt(String(i),e.name,T.ex);}).join('')+'</select></label></div>';
-  h+='<div class="cols"><section><h2>各單元答對率，低的在前</h2><p class="lead">'+g.people+' 人，'+es.length+' 次考試'+(es.length>1?'合計':'')+'。點單元看名單</p><div class="rate">';
+  h+='<div class="cols"><section><h2>各單元答對率，低的在前</h2><p class="lead">'+g.people+' 人，'+es.length+' 次考試'+(es.length>1?'合計':'')+'。點單元看名單'+(/^m/.test(T.sub)?'':'。單元是 AI 先擬，待科內確認')+'</p><div class="rate">';
   g.units.forEach(function(k){
     if(!k.ok){few.push(k);return;}low++;
     h+='<button data-unit="'+esc(k.u)+'" aria-expanded="'+(T.open===k.u)+'" class="'+(low<=3?'low':'')+'"><div class="t"><b>'+esc(k.u)+(k.few?'<span class="few">只考 '+k.per+' 題，先當參考</span>':'')+'</b><strong class="n">'+pct(k.rate)+'%</strong></div><div class="b"><i style="width:'+(k.rate*100).toFixed(1)+'%"></i></div></button>';
@@ -134,28 +148,51 @@ function vTeacher(){
   h+='</div>'+(few.length?'<p class="foot">只考了 1 到 2 題，先不排名：'+few.map(function(k){return esc(k.u);}).join('；')+'</p>':'')+'</section><section><h2>每位學生的弱單元</h2>';
   if(T.cls==='*')h+='<p class="lead">選一個班級，就會列出每位學生。</p>';
   else{
-    h+='<p class="lead">「看題單」是學生看到的畫面。全班看答對率，這裡看每個人掉的分數，所以順序會不同</p><div class="acts">'+(framed?'<p class="lead">這裡不能列印。要印題單，請用單一檔案版打開。</p>':'<button class="btn go" data-print="1">列印全班題單</button>')+'</div><div><table class="stu"><thead><tr><th>座號</th><th>弱單元，數字是掉的分數</th><th></th></tr></thead><tbody>';
-    st.forEach(function(s){h+='<tr><td class="n">'+esc(s.no)+'</td><td>'+(s.r.w.map(function(k){return '<span class="k">'+esc(k.u)+'<b class="n">'+pts(k.lost)+'</b></span>';}).join('')||'沒有掉分')+'</td><td class="r"><button class="link" data-see="'+s.r.code+'">看題單</button></td></tr>';});
+    h+='<p class="lead">「看題單」是學生看到的畫面。全班看答對率，這裡看每個人掉的分數，所以順序會不同</p><div class="acts">'+(framed?'<p class="lead">這裡不能列印。要印題單，請用單一檔案版打開。</p>':'<button class="btn go" data-print="all">列印全科題單</button><button class="btn" data-print="one">只印'+subOf(T.sub).name+'</button>'+(T.ex!==''?'<p class="lead">全科題單一律用全部考試合計</p>':''))+'</div><div><table class="stu"><thead><tr><th>座號</th><th>弱單元，數字是掉的分數</th><th></th></tr></thead><tbody>';
+    st.forEach(function(s){h+='<tr><td class="n">'+esc(s.no)+'</td><td>'+(s.r.w.map(function(k){return '<span class="k">'+esc(k.u)+'<b class="n">'+pts(k.lost)+'</b></span>';}).join('')||'沒有掉分')+'</td><td class="r"><button class="link" data-id="'+esc(s.id)+'" data-see="'+s.r.code+'">看題單</button></td></tr>';});
     h+='</tbody></table></div>';
   }
   return h+'</section></div>';
 }
 function unitBox(k,w){
   var n=bankOf(T.sub).filter(function(q){return q.u===k.u&&q.img;}).length;
-  return '<div class="open"><p>有 <b>'+w.length+'</b> 人的弱單元包含這個單元'+(w.length&&T.cls!=='*'?'，座號：':'')+'</p>'+(T.cls!=='*'&&w.length?'<p>'+w.map(function(s){return '<span class="seat n">'+esc(s.no)+'</span>';}).join('')+'</p>':'')+(n?'<button class="btn go" data-proj="'+esc(k.u)+'">帶全班練這個單元（'+n+' 則學測題）</button>':'<p>這個單元還沒有可以投影的題目。</p>')+'</div>';
+  return '<div class="open"><p>有 <b>'+w.length+'</b> 人的弱單元包含這個單元'+(w.length&&T.cls!=='*'?'，座號：':'')+'</p>'+(T.cls!=='*'&&w.length?'<p>'+w.map(function(s){return '<span class="seat n">'+esc(s.no)+'</span>';}).join('')+'</p>':'')+(n?'<button class="btn go" data-proj="'+esc(k.u)+'">帶全班練這個單元（'+n+' 則學測題）</button>':refs(k.u))+'</div>';
+}
+/* 沒有題目圖的科目：列出同單元的學測題，點了開原卷 */
+function refs(u){
+  var L=playable(T.sub).filter(function(q){return q.u===u;});if(!L.length)return '<p>這個單元還沒有練習題。</p>';
+  return '<p>同單元的學測題，點了會開大考中心原卷</p><p class="refs">'+L.map(function(q){var t=esc(q.src.replace(/學測.*/,'學測'))+' 第 '+esc(q.no)+' 題'+(T.ans?'　<b>'+q.a+'</b>':'');return q.pg?'<a href="'+esc(sheetURL(q))+'" target="_blank" rel="noopener">'+t+'</a>':'<span>'+t+'</span>';}).join('')+'</p><button class="btn" data-ans="1">'+(T.ans?'收起答案':'顯示答案')+'</button>';
 }
 /* 投影：同單元學測題，新的年份在前 */
 function vProj(){
   var q=P.list[P.i];
   return '<div class="proj" role="dialog" aria-label="投影"><div class="stage">'+q.img.map(pic).join('')+(P.ans?'<p class="a">'+(q.a?'答案　'+q.a.split('').join(q.k==='f'?'　':'、'):'題組含手寫題，請看大考中心公布的參考答案')+'</p>':'')+'</div><div class="ctl"><button class="btn" data-px="1">離開</button><div class="mid"><span id="more"></span>'+esc(P.u)+'　'+esc(q.src)+' 第 '+esc(q.no)+' 題　'+(P.i+1)+'／'+P.list.length+'</div><button class="btn" data-pa="1">'+(P.ans?'收起答案':'看答案')+'</button><button class="btn" data-pg="-1"'+(P.i?'':' disabled')+'>上一題</button><button class="btn go" data-pg="1"'+(P.i+1<P.list.length?'':' disabled')+'>下一題</button></div></div>';
 }
-/* 列印：一張 A4 四份。放上網站後才會有 QR code */
+function site(){return /^https?:$/.test(location.protocol)?location.href.replace(/#.*/,''):'';}
+function qr(t){var c=qrcode(0,'M');c.addData(t);c.make();return '<div class="qr"><img src="'+c.createDataURL(4,16)+'" alt=""></div>';}
+function paperOut(h){document.getElementById('print').innerHTML=h;document.body.className='p';if(document.querySelector('#print img'))setTimeout(function(){window.print();},150);else window.print();}
+/* 全科題單：一位學生一張 A4，各科合計全部考試 */
+function printAll(){
+  var url=site(),ss=subsWith(),st=roster([].concat.apply([],ss.map(function(s){return exams(s.id);}))).filter(function(s){return s.cls===T.cls;}),h='';
+  st.forEach(function(s){
+    var cs=allCodes(s.id);
+    h+='<div class="page">'+(url?qr(url+'#c-'+cs.join('_')):'')+'<h3>'+esc(s.cls)+' 班　'+esc(s.no)+' 號　複習考題單</h3><p>每科先練掉分最多的三個單元'+(FAKE?'（假資料）':'')+'</p><p>'+'題號都是學測歷屆試題，前面的數字是年度，例如 115 是 115 學測。'+(url?'掃 QR code 可以直接練、對答案':'答案查大考中心網站')+'</p><div class="grid">';
+    cs.forEach(function(c){
+      var d=open(c),bank=playable(d.sub.id);h+='<div class="blk"><h4>'+d.sub.name+'<small>'+d.ne+' 次合計</small></h4>'+(url?'<div class="cd">代碼 '+c+'</div>':'');
+      if(!d.w.length)h+='<div>沒有掉分的單元</div>';
+      d.w.forEach(function(k){var o=CORE.order(bank,k.u,c).slice(0,2);h+='<div class="w">'+esc(k.u)+'<small>'+k.n+' 題對 '+k.c+' 題，掉 '+pts(k.lost)+' 分'+(k.few?'（題數少）':'')+'</small></div><div>'+(o.length?o.map(function(q){return esc(q.src.replace(/ 學測.*/,''))+' 第 '+esc(q.no)+' 題';}).join('、'):'練習題整理中')+'</div>';});
+      h+='</div>';});
+    h+='</div></div>';
+  });
+  paperOut(h);
+}
+/* 列印單科：一張 A4 四份。放上網站後才會有 QR code */
 function printSlips(){
-  var es=chosen(),st=roster(es).filter(function(s){return s.cls===T.cls;}),sub=subOf(T.sub),url=/^https?:$/.test(location.protocol)?location.href.replace(/#.*/,''):'',h='';
+  var es=chosen(),st=roster(es).filter(function(s){return s.cls===T.cls;}),sub=subOf(T.sub),url=site(),h='';
   st.forEach(function(s){
     var r=codeOf(T.sub,es,s.id),d=open(r.code),bank=playable(T.sub),n=d.ne;
     h+='<div class="slip">';
-    if(url&&window.qrcode){var c=qrcode(0,'M');c.addData(url+'#c-'+r.code);c.make();h+='<div class="qr"><img src="'+c.createDataURL(4,10)+'" alt=""></div>';}
+    if(url)h+=qr(url+'#c-'+r.code);
     h+='<h3>'+esc(s.cls)+' 班　'+esc(s.no)+' 號</h3><div>'+sub.name+'　'+n+' 次合計'+(FAKE?'（假資料）':'')+'</div>';
     if(!r.w.length)h+='<div class="w">沒有掉分的單元</div>';
     r.w.forEach(function(k){
@@ -164,9 +201,7 @@ function printSlips(){
     });
     h+='<div class="c">'+(url?'掃 QR code 直接練，或輸入題單代碼<br><b>'+r.code+'</b>':bank.length?'題目看學測歷屆試題，答案查大考中心網站':'')+'</div></div>';
   });
-  document.getElementById('print').innerHTML=h;document.body.className='p';
-  var im=document.querySelectorAll('#print img'),left=im.length,go=function(){window.print();};
-  if(!left)go();else setTimeout(go,150);
+  paperOut(h);
 }
 
 /* ---------- 全校 ---------- */
@@ -187,8 +222,8 @@ function vData(){
   h+='<li><h2>選檔案匯入</h2><p>可以一次選好幾個檔，假資料會自動清掉</p><label><input type="file" id="file" accept=".xlsx" multiple><span class="btn go">選 Excel 檔</span></label>';
   MSG.forEach(function(m){h+='<div class="msg '+m.t+'" role="status"><b>'+esc(m.h)+'</b>'+(m.l.length?'<ul>'+m.l.slice(0,12).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+(m.l.length>12?'<li>還有 '+(m.l.length-12)+' 項</li>':'')+'</ul>':'')+'</div>';});
   h+='</li><li><h2>目前的資料'+(FAKE?'：假資料':'')+'</h2><table class="ex"><thead><tr><th>科別</th><th>考試</th><th>題數</th><th>總分</th><th>人數</th></tr></thead><tbody>'+EX.map(function(e){return '<tr><td>'+subOf(e.sub).name+'</td><td>'+esc(e.name)+(e.date?'　'+esc(e.date):'')+'</td><td class="n">'+e.items.length+'</td><td class="n">'+(e.total||total(e))+'</td><td class="n">'+e.students.length+'</td></tr>';}).join('')+'</tbody></table>'+(FAKE?'':'<button class="btn" data-reset="1">清掉匯入的資料，換回假資料</button>')+'</li>';
-  h+='<li><h2>練習題</h2><table class="ex"><thead><tr><th>科別</th><th>可以對答案的題數</th><th>內容</th></tr></thead><tbody>'+SUBS.map(function(s){var n=playable(s.id).length;return '<tr><td>'+s.name+'</td><td class="n">'+n+'</td><td>'+(n?(s.id==='eng'?'115 學測選擇題的題號和答案，題目看紙本':s.id==='ma'||s.id==='mb'?'111–115 學測，有題目圖':'匯入的題號和答案，題目看紙本'):'還沒有，等科內老師整理')+'</td></tr>';}).join('')+'</tbody></table></li>';
-  h+='<li><h2>怎麼算的</h2><ul class="rule"><li>掉分：每題配分減掉拿到的分數，同單元加起來。</li><li>單選、選填全對才給分。多選照學測規則，錯一個選項拿六成，錯兩個拿兩成，錯三個以上或沒作答 0 分。手寫題用老師打的分數。只有對錯檔時，算不出多選的部分分數，掉分會偏高。</li><li>一個單元考滿 3 題才排名，掉分一樣多時，答對率低的排前面。滿 3 題的單元不到三個時（多半是只考過一次），先全部列出，並註明題數還少。</li><li>答對率：全對的題數除以總題數。</li><li>國文、社會、自然的單元名稱是示範用的，正式分類由各科老師決定。</li></ul></li></ul>';
+  h+='<li><h2>練習題</h2><table class="ex"><thead><tr><th>科別</th><th>可以對答案的題數</th><th>內容</th></tr></thead><tbody>'+SUBS.map(function(s){var n=playable(s.id).length;return '<tr><td>'+s.name+'</td><td class="n">'+n+'</td><td>'+(n?(s.id==='ma'||s.id==='mb'?'111–115 學測，直接看題目':s.id==='chi'?'113–115 學測，連到大考中心原卷':'114、115 學測，連到大考中心原卷'):'還沒有，等科內老師整理')+'</td></tr>';}).join('')+'</tbody></table></li>';
+  h+='<li><h2>怎麼算的</h2><ul class="rule"><li>掉分：每題配分減掉拿到的分數，同單元加起來。</li><li>單選、選填全對才給分。多選照學測規則，錯一個選項拿六成，錯兩個拿兩成，錯三個以上或沒作答 0 分。手寫題用老師打的分數。只有對錯檔時，算不出多選的部分分數，掉分會偏高。</li><li>一個單元考滿 3 題才排名，掉分一樣多時，答對率低的排前面。滿 3 題的單元不到三個時（多半是只考過一次），先全部列出，並註明題數還少。</li><li>答對率：全對的題數除以總題數。</li><li>國文、英文、社會、自然只收選擇題，不含國寫、英文翻譯和作文、各科非選擇題。每題的單元是 AI 先擬的，正式使用前要由各科老師確認。</li></ul></li></ul>';
   return h;
 }
 function total(e){var t=0;e.items.forEach(function(q){t+=q.p;});return Math.round(t*100)/100;}
@@ -268,6 +303,7 @@ function route(){
   var h=location.hash.replace('#',''),m=/^(.*?)-q(\d+)$/.exec(h),n=m?+m[2]-1:-1;if(m)h=m[1];
   if(h==='t-show'&&P){V='t';draw();return;}
   P=null;if(h==='t-show'||(h==='p'&&!S.pre&&!KIOSK)){location.replace(location.href.replace(/#.*/,'')+'#t');return;}
+  if(/^c-.*_/.test(h)){var cs=h.slice(2).split('_').filter(function(c){return open(c);}).map(function(c){return CORE.fmt(CORE.clean(c));});S.pre=null;if(cs.length){var st=store();st.set=cs;st.codes=cs.concat(st.codes.filter(function(x){return cs.indexOf(x)<0;})).slice(0,18);keep(st);for(var ci=0,fi=0;ci<cs.length;ci++)if(open(cs[ci]).sub.id.charAt(0)==='m'){fi=ci;break;}location.replace(location.href.replace(/#.*/,'')+'#c-'+cs[fi]);return;}}
   if(/^c-/.test(h)){V='s';if(!S.code||S.pre||CORE.clean(h.slice(2))!==CORE.clean(S.code)){S.pre=null;if(!enter(h.slice(2)))S.code='';}}
   else if(h==='p'&&S.pre)V='s';
   else{V=KIOSK||!/^[tad]$/.test(h)?'s':h;S.code='';S.pre=null;n=-1;}
@@ -278,33 +314,35 @@ function near(t,a){while(t&&t!==document){if(t.getAttribute&&t.getAttribute(a)!=
 app.addEventListener('click',function(e){
   var t=e.target,b,x,st,d,q;while(t&&t!==app&&t.tagName!=='BUTTON')t=t.parentNode;if(!t||t===app||t.disabled)return;
   function g(n){return t.getAttribute('data-'+n);}
-  if(g('v')){go('#'+g('v'));}
-  else if(g('demo')){x=demoCode();go('#c-'+x);}
+  if(g('v')){T.ans=false;go('#'+g('v'));}
+  else if(g('demo')){go('#c-'+allCodes('D20131').join('_'));}
+  else if(g('tab')){if(S.pre){S.code=g('tab');S.q=-1;Q={pick:[],done:false};go('#p');}else go('#c-'+g('tab'),true);}
   else if(g('code')){go('#c-'+g('code'));}
   else if(g('leave')){go(S.pre?'#t':'#s');}
   else if(g('zoom')){Z=!Z;draw();}
-  else if(g('clear')){if(!S.sure){S.sure=true;draw();}else{S.sure=false;mem={codes:[],lists:{},done:{}};keep(mem);draw();}}
+  else if(g('clear')){if(!S.sure){S.sure=true;draw();}else{S.sure=false;mem={codes:[],lists:{},done:{},set:[]};keep(mem);draw();}}
   else if(g('more')){d=open(S.code);x=listFor(S.code,d).length;S.full=listFor(S.code,d,true).length===x;draw();}
   else if(g('go')){if(S.q<0)S.deep=true;go(listHash()+'-q'+(+g('go')+1),S.q>=0);}
   else if(g('again')){Q={pick:[],done:false};draw();}
   else if(g('list')){if(S.deep){S.deep=false;history.back();}else go(listHash(),true);}
   else if(g('o')){q=now();x=Q.pick.indexOf(g('o'));if(q.k==='m'){if(x>=0)Q.pick.splice(x,1);else Q.pick.push(g('o'));}else Q.pick=[g('o')];x=g('o');b=app.querySelector('.pic');st=b?b.scrollLeft:0;draw();b=app.querySelector('.pic');if(b)b.scrollLeft=st;b=app.querySelector('[data-o="'+x+'"]');if(b)b.focus();}
   else if(g('check')){q=now();if(!ready(q))return;Q.done=true;st=store();st.done[q.id]=CORE.frac(q,Q.pick.join(''));keep(st);b=app.querySelector('.pic');x=b?b.scrollLeft:0;draw();b=app.querySelector('.pic');if(b)b.scrollLeft=x;b=app.querySelector('.res');if(b&&b.scrollIntoView)b.scrollIntoView({block:'nearest'});}
-  else if(g('sub')){T.sub=g('sub');T.ex='';T.open='';draw();}
-  else if(g('unit')){T.open=T.open===g('unit')?'':g('unit');draw();}
-  else if(g('see')){enter(g('see'),true);location.hash='#p';}
+  else if(g('sub')){T.sub=g('sub');T.ex='';T.open='';T.ans=false;draw();}
+  else if(g('unit')){T.ans=false;T.open=T.open===g('unit')?'':g('unit');draw();}
+  else if(g('ans')){T.ans=!T.ans;draw();}
+  else if(g('see')){T.ans=false;enter(g('see'),allCodes(g('id'),T.sub,g('see')));location.hash='#p';}
   else if(g('proj')){P={u:g('proj'),i:0,ans:false,list:bankOf(T.sub).filter(function(q){return q.u===g('proj')&&q.img;})};go('#t-show');}
   else if(g('px')){location.hash='#t';}
   else if(g('pa')){P.ans=!P.ans;draw();if(P.ans){b=app.querySelector('.proj .a');if(b.scrollIntoView)b.scrollIntoView();}}
   else if(g('pg')){P.i+=+g('pg');P.ans=false;draw();}
-  else if(g('print')){printSlips();}
+  else if(g('print')){if(g('print')==='all')printAll();else printSlips();}
   else if(g('tpl')){x=g('tpl');if(x==='exam')XLSX.writeFile(book(),'考試空白檔.xlsx');else if(x==='bank')XLSX.writeFile(bankBook(),'練習題空白檔.xlsx');else{d=exams('ma')[+x];XLSX.writeFile(book(d),'假資料 數A '+d.name.replace(/\s/g,'')+'.xlsx');}}
   else if(g('reset')){SUBS.forEach(function(s,i){s.units=UNITS[i].slice();});EX=SAMPLE.make();EXTRA=[];FAKE=true;MSG=[];T={sub:'ma',cls:'',ex:'',open:''};draw(true);}
 });
 function now(){return listFor(S.code,open(S.code))[S.q];}
 app.addEventListener('submit',function(e){e.preventDefault();var v=document.getElementById('code').value;if(enter(v))go('#c-'+S.code);else draw();});
 app.addEventListener('change',function(e){var t=e.target;
-  if(t.id==='cls'){T.cls=t.value;draw();}else if(t.id==='exs'){T.ex=t.value;T.open='';draw();}
+  if(t.id==='cls'){T.ans=false;T.cls=T.want=t.value;draw();}else if(t.id==='exs'){T.ans=false;T.ex=t.value;T.open='';draw();}
   else if(t.id==='file'&&t.files.length)load(t.files);});
 app.addEventListener('input',function(e){var i=e.target.getAttribute('data-b'),v,c,n;if(i===null)return;
   v=CORE.norm('f',e.target.value).replace(/[^0-9\-]/g,'').slice(-1);e.target.value=v;Q.pick[+i]=v;c=document.getElementById('chk');if(c)c.disabled=!ready(now());
@@ -316,6 +354,6 @@ document.addEventListener('keydown',function(e){if(!P)return;if(e.key==='Escape'
 window.addEventListener('afterprint',function(){document.body.className='';});
 window.addEventListener('hashchange',route);
 /* 從題單的 QR code 進來的學生，只看得到自己的題單 */
-var C0=/^#c-(.+?)(-q\d+)?$/.exec(location.hash);if(C0&&open(C0[1])&&!open(C0[1]).demo)KIOSK=true;
+var C0=/^#c-(.+?)(-q\d+)?$/.exec(location.hash);if(C0)C0[1].split('_').forEach(function(c){var d=open(c);if(d&&!d.demo)KIOSK=true;});
 route();
 })();

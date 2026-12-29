@@ -14,6 +14,7 @@ function frac(q,a){
   a=norm(q.k,a);if(!a)return 0;
   if(q.k==='f'&&a!==q.a&&bare(a)===bare(q.a))return 1;
   if(q.k!=='m')return a===q.a?1:0;
+  if(q.o&&q.o.length>5)return a===q.a?1:0;
   var o=/[A-Z]/.test(q.a)?'ABCDE':'12345',k=0,i,c;
   for(i=0;i<o.length;i++){c=o.charAt(i);if((q.a.indexOf(c)>=0)!==(a.indexOf(c)>=0))k++;}
   return Math.max(0,(5-2*k)/5);
