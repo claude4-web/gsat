@@ -47,17 +47,14 @@ function listFor(code,d,more){
 function unitFor(q,d){for(var i=0;i<d.w.length;i++)if(d.w[i].u===q.u||(q.v||[]).indexOf(d.w[i].u)>=0)return d.w[i].u;return q.u;}
 
 /* ---------- 學生 ---------- */
-function squares(k){
-  var h='',i;if(k.n<=8)for(i=0;i<k.n;i++)h+='<i'+(i<k.c?' class="ok"':'')+'></i>';else h='<u><s style="width:'+(k.c/k.n*100).toFixed(1)+'%"></s></u>';
-  return '<div class="sq">'+h+'<span>'+k.n+' 題對 '+k.c+' 題</span></div>';
-}
+function wrongOf(k){return k.n+' 題錯 '+(k.n-k.c)+' 題';}
 function vStudent(){
   if(!S.code)return vCode();
   var d=open(S.code),L=listFor(S.code,d),st=store(),h,i,q,r,few=d.w.some(function(k){return k.few;});
   if(S.q>=0&&L[S.q])return vQ(d,L);
-  h=tabs()+'<h1>'+d.sub.name+'　'+(d.w.length?'先練'+(d.w.length>1?'這幾個':'這個')+'單元':'沒有掉分的單元')+'</h1><p class="lead">'+d.ne+' 次複習考合計，掉分最多的排前面'+(few?'。題數還少的單元先當參考，多考幾次會更準':'')+'</p><ul class="weak">';
-  d.w.forEach(function(k){h+='<li><div class="u">'+esc(k.u)+(k.few?'<span class="few">只考過 '+k.n+' 題，先當參考</span>':'')+'</div>'+squares(k)+'<div class="lost"><small>掉</small> <span class="n">'+pts(k.lost)+'</span> <small>分</small></div></li>';});
-  h+='</ul>';
+  h=tabs()+'<h1>'+d.sub.name+'　'+(d.w.length?'先練'+(d.w.length>1?'這幾個':'這個')+'單元':'每個單元都拿滿分')+'</h1><p class="lead">'+(d.w.length>1?'依 '+d.ne+' 次複習考的對錯排，從 1 開始練'+(few?'。多考幾次會更準':''):d.ne+' 次複習考合計')+'</p><ol class="weak">';
+  d.w.forEach(function(k,j){h+='<li><i class="no n" aria-hidden="true">'+(j+1)+'</i><div class="u">'+esc(k.u)+'<span>'+wrongOf(k)+(k.few?'，題數還少，先當參考':'')+'</span></div></li>';});
+  h+='</ol>';
   if(L.length){
     var dn=L.filter(function(q){return st.done[q.id]!==undefined;}).length,next=-1;
     for(i=0;i<L.length;i++)if(st.done[L[i].id]===undefined){next=i;break;}
@@ -148,8 +145,8 @@ function vTeacher(){
   h+='</div>'+(few.length?'<p class="foot">只考了 1 到 2 題，先不排名：'+few.map(function(k){return esc(k.u);}).join('；')+'</p>':'')+'</section><section><h2>每位學生的弱單元</h2>';
   if(T.cls==='*')h+='<p class="lead">選一個班級，就會列出每位學生。</p>';
   else{
-    h+='<p class="lead">「看題單」是學生看到的畫面。全班看答對率，這裡看每個人掉的分數，所以順序會不同</p><div class="acts">'+(framed?'<p class="lead">這裡不能列印。要印題單，請用單一檔案版打開。</p>':'<button class="btn go" data-print="all">列印全科題單</button><button class="btn" data-print="one">只印'+subOf(T.sub).name+'</button>'+(T.ex!==''?'<p class="lead">全科題單一律用全部考試合計</p>':''))+'</div><div><table class="stu"><thead><tr><th>座號</th><th>弱單元，數字是掉的分數</th><th></th></tr></thead><tbody>';
-    st.forEach(function(s){h+='<tr><td class="n">'+esc(s.no)+'</td><td>'+(s.r.w.map(function(k){return '<span class="k">'+esc(k.u)+'<b class="n">'+pts(k.lost)+'</b></span>';}).join('')||'沒有掉分')+'</td><td class="r"><button class="link" data-id="'+esc(s.id)+'" data-see="'+s.r.code+'">看題單</button></td></tr>';});
+    h+='<p class="lead">少拿的分數：這個單元的題目沒拿到的分數，'+(es.length>1?es.length+' 次考試加起來':'只算這次考試')+'，不是和上一次比較</p><div class="acts">'+(framed?'<p class="lead">這裡不能列印。要印題單，請用單一檔案版打開。</p>':'<button class="btn go" data-print="all">列印全科題單</button><button class="btn" data-print="one">只印'+subOf(T.sub).name+'</button>'+(T.ex!==''?'<p class="lead">全科題單一律用全部考試合計</p>':''))+'</div><div><table class="stu"><thead><tr><th>座號</th><th>弱單元和少拿的分數</th><th></th></tr></thead><tbody>';
+    st.forEach(function(s){h+='<tr><td class="n">'+esc(s.no)+'</td><td>'+(s.r.w.map(function(k){return '<span class="k">'+esc(k.u)+'<small>少 <b class="n">'+pts(k.lost)+'</b> 分</small></span>';}).join('')||'都拿滿分')+'</td><td class="r"><button class="link" data-id="'+esc(s.id)+'" data-see="'+s.r.code+'">看題單</button></td></tr>';});
     h+='</tbody></table></div>';
   }
   return h+'</section></div>';
@@ -176,11 +173,11 @@ function printAll(){
   var url=site(),ss=subsWith(),st=roster([].concat.apply([],ss.map(function(s){return exams(s.id);}))).filter(function(s){return s.cls===T.cls;}),h='';
   st.forEach(function(s){
     var cs=allCodes(s.id);
-    h+='<div class="page">'+(url?qr(url+'#c-'+cs.join('_')):'')+'<h3>'+esc(s.cls)+' 班　'+esc(s.no)+' 號　複習考題單</h3><p>每科先練掉分最多的三個單元'+(FAKE?'（假資料）':'')+'</p><p>'+'題號都是學測歷屆試題，前面的數字是年度，例如 115 是 115 學測。'+(url?'掃 QR code 可以直接練、對答案':'答案查大考中心網站')+'</p><div class="grid">';
+    h+='<div class="page">'+(url?qr(url+'#c-'+cs.join('_')):'')+'<h3>'+esc(s.cls)+' 班　'+esc(s.no)+' 號　複習考題單</h3><p>每科先練這幾個單元，從最上面開始'+(FAKE?'（假資料）':'')+'</p><p>'+'題號都是學測歷屆試題，前面的數字是年度，例如 115 是 115 學測。'+(url?'掃 QR code 可以直接練、對答案':'答案查大考中心網站')+'</p><div class="grid">';
     cs.forEach(function(c){
       var d=open(c),bank=playable(d.sub.id);h+='<div class="blk"><h4>'+d.sub.name+'<small>'+d.ne+' 次合計</small></h4>'+(url?'<div class="cd">代碼 '+c+'</div>':'');
-      if(!d.w.length)h+='<div>沒有掉分的單元</div>';
-      d.w.forEach(function(k){var o=CORE.order(bank,k.u,c).slice(0,2);h+='<div class="w">'+esc(k.u)+'<small>'+k.n+' 題對 '+k.c+' 題，掉 '+pts(k.lost)+' 分'+(k.few?'（題數少）':'')+'</small></div><div>'+(o.length?o.map(function(q){return esc(q.src.replace(/ 學測.*/,''))+' 第 '+esc(q.no)+' 題';}).join('、'):'練習題整理中')+'</div>';});
+      if(!d.w.length)h+='<div>每個單元都拿滿分</div>';
+      d.w.forEach(function(k){var o=CORE.order(bank,k.u,c).slice(0,2);h+='<div class="w">'+esc(k.u)+'<small>'+wrongOf(k)+(k.few?'（題數少）':'')+'</small></div><div>'+(o.length?o.map(function(q){return esc(q.src.replace(/ 學測.*/,''))+' 第 '+esc(q.no)+' 題';}).join('、'):'練習題整理中')+'</div>';});
       h+='</div>';});
     h+='</div></div>';
   });
@@ -194,10 +191,10 @@ function printSlips(){
     h+='<div class="slip">';
     if(url)h+=qr(url+'#c-'+r.code);
     h+='<h3>'+esc(s.cls)+' 班　'+esc(s.no)+' 號</h3><div>'+sub.name+'　'+n+' 次合計'+(FAKE?'（假資料）':'')+'</div>';
-    if(!r.w.length)h+='<div class="w">沒有掉分的單元</div>';
+    if(!r.w.length)h+='<div class="w">每個單元都拿滿分</div>';
     r.w.forEach(function(k){
       var o=CORE.order(bank,k.u,r.code).slice(0,2);
-      h+='<div class="w">'+esc(k.u)+'<small>'+k.n+' 題對 '+k.c+' 題，掉 '+pts(k.lost)+' 分'+(k.few?'（題數少，先參考）':'')+'</small></div>'+(o.length?'<div>'+o.map(function(q){return esc(q.src)+' 第 '+esc(q.no)+' 題';}).join('<br>')+'</div>':'<div>練習題整理中</div>');
+      h+='<div class="w">'+esc(k.u)+'<small>'+wrongOf(k)+(k.few?'（題數少，先參考）':'')+'</small></div>'+(o.length?'<div>'+o.map(function(q){return esc(q.src)+' 第 '+esc(q.no)+' 題';}).join('<br>')+'</div>':'<div>練習題整理中</div>');
     });
     h+='<div class="c">'+(url?'掃 QR code 直接練，或輸入題單代碼<br><b>'+r.code+'</b>':bank.length?'題目看學測歷屆試題，答案查大考中心網站':'')+'</div></div>';
   });
@@ -223,7 +220,7 @@ function vData(){
   MSG.forEach(function(m){h+='<div class="msg '+m.t+'" role="status"><b>'+esc(m.h)+'</b>'+(m.l.length?'<ul>'+m.l.slice(0,12).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+(m.l.length>12?'<li>還有 '+(m.l.length-12)+' 項</li>':'')+'</ul>':'')+'</div>';});
   h+='</li><li><h2>目前的資料'+(FAKE?'：假資料':'')+'</h2><table class="ex"><thead><tr><th>科別</th><th>考試</th><th>題數</th><th>總分</th><th>人數</th></tr></thead><tbody>'+EX.map(function(e){return '<tr><td>'+subOf(e.sub).name+'</td><td>'+esc(e.name)+(e.date?'　'+esc(e.date):'')+'</td><td class="n">'+e.items.length+'</td><td class="n">'+(e.total||total(e))+'</td><td class="n">'+e.students.length+'</td></tr>';}).join('')+'</tbody></table>'+(FAKE?'':'<button class="btn" data-reset="1">清掉匯入的資料，換回假資料</button>')+'</li>';
   h+='<li><h2>練習題</h2><table class="ex"><thead><tr><th>科別</th><th>可以對答案的題數</th><th>內容</th></tr></thead><tbody>'+SUBS.map(function(s){var n=playable(s.id).length;return '<tr><td>'+s.name+'</td><td class="n">'+n+'</td><td>'+(n?(s.id==='ma'||s.id==='mb'?'111–115 學測，直接看題目':s.id==='chi'?'113–115 學測，連到大考中心原卷':'114、115 學測，連到大考中心原卷'):'還沒有，等科內老師整理')+'</td></tr>';}).join('')+'</tbody></table></li>';
-  h+='<li><h2>怎麼算的</h2><ul class="rule"><li>掉分：每題配分減掉拿到的分數，同單元加起來。</li><li>單選、選填全對才給分。多選照學測規則，錯一個選項拿六成，錯兩個拿兩成，錯三個以上或沒作答 0 分。手寫題用老師打的分數。只有對錯檔時，算不出多選的部分分數，掉分會偏高。</li><li>一個單元考滿 3 題才排名，掉分一樣多時，答對率低的排前面。滿 3 題的單元不到三個時（多半是只考過一次），先全部列出，並註明題數還少。</li><li>答對率：全對的題數除以總題數。</li><li>國文、英文、社會、自然只收選擇題，不含國寫、英文翻譯和作文、各科非選擇題。每題的單元是 AI 先擬的，正式使用前要由各科老師確認。</li></ul></li></ul>';
+  h+='<li><h2>怎麼算的</h2><ul class="rule"><li>少拿的分數：每題配分減掉拿到的分數，同單元、每次考試都加起來。不是和上一次比較。例如機率考了 6 題、每題 5 分，錯 5 題就是少拿 25 分。</li><li>學生頁的單元，依少拿的分數由多到少排。學生只看到錯幾題，分數放在老師頁。多選沒有全對，也算錯一題。</li><li>單選、選填全對才給分。多選照學測規則，錯一個選項拿六成，錯兩個拿兩成，錯三個以上或沒作答 0 分。手寫題用老師打的分數。只有對錯檔時，算不出多選的部分分數，少拿的分數會偏高。</li><li>一個單元考滿 3 題才排名，少拿的分數一樣多時，答對率低的排前面。滿 3 題的單元不到三個時（多半是只考過一次），先全部列出，並註明題數還少。</li><li>答對率：全對的題數除以總題數。</li><li>國文、英文、社會、自然只收選擇題，不含國寫、英文翻譯和作文、各科非選擇題。每題的單元是 AI 先擬的，正式使用前要由各科老師確認。</li></ul></li></ul>';
   return h;
 }
 function total(e){var t=0;e.items.forEach(function(q){t+=q.p;});return Math.round(t*100)/100;}
