@@ -1,0 +1,171 @@
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#18211E;font:17px/1.6 "PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",sans-serif;color-scheme:light}
+h1,h2,h3,p,ul,table{margin:0;padding:0}
+p,li{text-wrap:pretty}
+h1{font-size:32px;line-height:1.25;font-weight:700}
+h2{font-size:21px;line-height:1.4;font-weight:700}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #E0A030;outline-offset:2px}
+.n{font-variant-numeric:tabular-nums}
+.in{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{background:#0C5E45;color:#fff}
+header.top .in{display:flex;flex-wrap:wrap;align-items:center;padding-top:14px}
+.name{font-size:20px;font-weight:700;margin-right:12px}
+.fake{background:#FCF1DD;color:#7A4700;font-size:15px;font-weight:700;padding:2px 12px;border-radius:14px;line-height:1.6}
+nav{display:flex;width:100%;margin-top:10px}
+nav button{border:0;background:none;color:#C3E3D4;font-weight:700;padding:10px 22px;min-height:46px;border-radius:10px 10px 0 0}
+nav button.on{background:#fff;color:#0C5E45}
+main.in{padding-top:32px;padding-bottom:60px}
+.lead{color:#4A5852;margin-top:6px}
+.btn{display:inline-block;border:2px solid #1E8A63;background:#fff;color:#0C5E45;font-weight:700;border-radius:10px;padding:8px 18px;min-height:46px;text-decoration:none}
+.btn.go{background:#1E8A63;color:#fff}
+.btn.big{font-size:19px;padding:11px 28px;min-height:54px}
+.btn[disabled]{opacity:.45;cursor:default}
+.link{border:0;background:none;color:#0C5E45;font-weight:700;text-decoration:underline;padding:8px 4px;min-height:44px}
+select,input[type=text]{border:2px solid #9DB5AA;border-radius:10px;background:#fff;padding:8px 12px;min-height:46px;font-size:17px;max-width:100%}
+.seg{display:flex;flex-wrap:wrap;margin:-4px}
+.seg button{border:2px solid #C3E3D4;background:#fff;border-radius:22px;font-weight:700;padding:5px 18px;min-height:44px;margin:4px;color:#33423C}
+.seg button.on{background:#0C5E45;border-color:#0C5E45;color:#fff}
+/* 學生 */
+.code{display:flex;flex-wrap:wrap;margin:22px -5px 0}
+.code>*{margin:5px}
+.code input{width:310px;font-size:22px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;min-height:54px}
+.bad{color:#A32A1C;font-weight:700;margin-top:10px}
+.mine{margin-top:34px}
+.mine .row{display:flex;flex-wrap:wrap;align-items:center;border-top:1px solid #D5E3DC;padding:10px 0}
+.mine .row b{font-size:20px;margin-right:16px;min-width:60px}
+.mine .row span{flex:1;color:#4A5852}
+.weak{margin:26px 0 0;list-style:none}
+.weak li{border-radius:14px;background:#EAF5EF;padding:18px 22px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center}
+.weak .u{flex:1 1 230px;font-size:24px;font-weight:700;line-height:1.35}
+.weak .lost{font-size:30px;font-weight:700;color:#0C5E45;min-width:130px;text-align:right}
+.weak .lost small{font-size:17px}
+.weak .sq{flex:1 1 250px;margin:4px 0}
+.sq i{display:inline-block;width:20px;height:20px;border-radius:5px;margin-right:5px;background:#fff;border:2px solid #8FB3A3;vertical-align:-4px}
+.sq i.ok{background:#1E8A63;border-color:#1E8A63}
+.sq span{margin-left:8px;font-weight:700}
+.few{display:block;font-size:15px;font-weight:400;color:#4A5852}
+.list{margin-top:14px}
+.list button{display:flex;width:100%;align-items:center;text-align:left;border:0;border-bottom:1px solid #D5E3DC;background:none;padding:14px 6px;min-height:60px}
+.list button:hover{background:#F4FAF7}
+.list b{font-size:19px;flex:0 0 250px}
+.list span{flex:1;color:#4A5852}
+.list em{font-style:normal;font-weight:700;color:#0C5E45}
+.list em.no{color:#A32A1C}
+.part{margin-top:38px}
+.acts{margin-top:18px}
+.acts>*{margin:0 10px 10px 0}
+/* 練題 */
+.q .bar{display:flex;align-items:center;flex-wrap:wrap}
+.q .bar h1{font-size:25px;flex:1}
+.pic{margin:18px 0;border:1px solid #D5E3DC;border-radius:12px;padding:16px;background:#fff}
+.pic img{display:block;width:100%;height:auto}
+.paper{margin:18px 0;background:#EAF5EF;border-radius:12px;padding:20px 22px;font-size:20px}
+.opts{display:flex;flex-wrap:wrap;margin:-5px}
+.opts button{width:62px;height:58px;margin:5px;border:2px solid #9DB5AA;border-radius:12px;background:#fff;font-size:23px;font-weight:700}
+.opts button.on{background:#0C5E45;border-color:#0C5E45;color:#fff}
+.opts button.ans{box-shadow:0 0 0 4px #E0A030}
+.opts button[disabled]{cursor:default}
+.box{display:flex;flex-wrap:wrap;margin:-5px}
+.box label{margin:5px;text-align:center;font-size:15px;color:#4A5852}
+.box input{display:block;width:62px;min-height:58px;padding:4px;text-align:center;font-size:24px;font-weight:700}
+.how{color:#4A5852;margin-bottom:10px}
+.res{margin:20px 0 0;border-radius:12px;padding:16px 20px;font-size:21px;font-weight:700;background:#EAF5EF;color:#0C5E45}
+.res.no{background:#FBEAE7;color:#8E2317}
+/* 老師 */
+.pick{display:flex;flex-wrap:wrap;align-items:center;margin:16px -6px 0}
+.pick label{margin:6px;font-weight:700}
+.pick select{margin-left:8px;font-weight:400}
+.cols{display:flex;margin-top:30px}
+.cols>section{flex:1 1 50%;min-width:0}
+.cols>section+section{margin-left:44px}
+.rate{margin-top:12px}
+.rate>button{display:block;width:100%;text-align:left;border:0;background:none;padding:9px 0;border-bottom:1px solid #E3EDE8}
+.rate .t{display:flex}
+.rate .t b{flex:1;font-weight:500}
+.rate .t strong{font-size:19px}
+.rate .b{height:12px;background:#DCEBE4;border-radius:6px;margin-top:4px;overflow:hidden}
+.rate .b i{display:block;height:100%;background:#86BBA4}
+.rate .low .t b{font-weight:700;font-size:19px}
+.rate .low .b i{background:#1E8A63}
+.open{background:#EAF5EF;border-radius:0 0 12px 12px;padding:14px 18px 16px;margin-bottom:8px}
+.open p+p,.open .btn{margin-top:10px}
+.seat{display:inline-block;min-width:34px;text-align:center;font-weight:700;background:#fff;border-radius:8px;margin:3px 4px 3px 0;padding:1px 6px}
+.stu{width:100%;border-collapse:collapse;margin-top:12px}
+.stu th{text-align:left;font-size:15px;color:#4A5852;font-weight:700;padding:6px 8px 6px 0;border-bottom:2px solid #9DB5AA;white-space:nowrap}
+.stu td{padding:7px 8px 7px 0;border-bottom:1px solid #E3EDE8;vertical-align:middle;line-height:1.45}
+.stu td:first-child{font-weight:700;font-size:19px;width:52px}
+.stu td.r{white-space:nowrap;width:88px}
+.stu .link{padding:4px;white-space:nowrap}
+/* 全校 */
+.sch{display:flex;flex-wrap:wrap;margin:20px -10px 0}
+.sch section{width:33.333%;padding:10px}
+.sch .in2{background:#EAF5EF;border-radius:14px;padding:20px 22px;height:100%}
+.sch .hd{display:flex;align-items:flex-end}
+.sch h2{flex:1;font-size:24px}
+.sch .hd b{font-size:44px;line-height:1;color:#0C5E45}
+.sch .hd b small{font-size:21px}
+.sch h3{margin-top:18px}
+.gap{width:100%;height:14px}
+.three{list-style:none}
+.three li{display:flex;border-top:1px solid #C3E3D4;padding:6px 0}
+.three span{flex:1}
+/* 資料 */
+.steps{list-style:none;margin:22px 0 0}
+.steps>li{border-top:1px solid #D5E3DC;padding:18px 0}
+.steps h2{margin-bottom:4px}
+.steps .btn{margin:10px 10px 0 0}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+input[type=file]:focus-visible+span{outline:3px solid #E0A030}
+.msg{border-radius:12px;padding:14px 20px;margin-top:14px;background:#EAF5EF}
+.msg.err{background:#FBEAE7}
+.msg.warn{background:#FCF1DD}
+.msg ul{margin:4px 0 0 20px}
+.ex{width:100%;border-collapse:collapse;margin-top:10px}
+.ex th,.ex td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid #E3EDE8}
+.ex th{font-size:15px;color:#4A5852}
+.ex td:first-child,.ex th:first-child{white-space:nowrap}
+.k{display:inline-block;margin:1px 18px 1px 0;white-space:nowrap}
+.k b{color:#0C5E45;margin-left:4px}
+.rule{margin:10px 0 0 22px}
+.rule li{margin-bottom:6px}
+.foot{color:#4A5852;font-size:15px;margin-top:30px}
+/* 投影 */
+.proj{position:fixed;top:0;left:0;right:0;bottom:0;background:#fff;z-index:9;display:flex;flex-direction:column}
+.proj .stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:26px 3vw}
+.proj .stage img{display:block;width:100%;max-width:1500px;height:auto;margin:0 auto 16px}
+.proj .ctl{display:flex;flex-wrap:wrap;align-items:center;background:#0C5E45;color:#fff;padding:8px 14px}
+.proj .ctl .mid{flex:1;text-align:center;font-weight:700;padding:0 10px}
+.proj .ctl .btn{margin:3px 6px 3px 0;border-color:#C3E3D4}
+.proj .a{font-size:34px;font-weight:700;color:#0C5E45;text-align:center}
+.swipe{display:none}
+#print{display:none}
+@media(max-width:860px){
+ body{font-size:16px}h1{font-size:26px}main.in{padding-top:24px;padding-bottom:50px}.in{padding-left:16px;padding-right:16px}
+ nav button{flex:1;padding:10px 4px}
+ .cols{display:block}.cols>section+section{margin:36px 0 0}
+ .sch section{width:50%;padding:7px}.sch{margin:14px -7px 0}
+ .weak li{padding:14px 16px}.weak .u{font-size:21px;flex:1 1 0}.weak .lost{font-size:25px;min-width:0;margin-left:12px}.weak .sq{flex:0 0 100%;order:3}
+ .list b{flex-basis:180px;font-size:17px}
+ .pic{padding:8px;margin:14px 0}
+ .proj .ctl .mid{order:-1;flex:1 0 100%;padding-bottom:4px}.proj .stage{padding:14px 10px}
+}
+@media(max-width:560px){.sch section{width:100%}.code input{width:100%}.pick label{width:100%}.list b{flex-basis:184px}.stu td.r{width:60px;white-space:normal}.proj .stage img{width:190%;max-width:none}.pic{overflow-x:auto;-webkit-overflow-scrolling:touch}.swipe{display:flex;align-items:center;margin-top:8px;color:#4A5852}.swipe span{flex:1}.swipe+.pic{margin-top:0}.pic img{width:200%}.pic.fit img{width:100%}}
+@media(max-width:380px){h1{font-size:24px}.opts button{width:55px}}
+@media print{
+ @page{size:A4;margin:10mm}
+ body.p #app{display:none}
+ body.p #print{display:block}
+ #print .slip{float:left;width:50%;height:136mm;position:relative;padding:8mm 8mm;border:1px dashed #999;page-break-inside:avoid;break-inside:avoid;font-size:12pt;line-height:1.5;color:#000}
+ #print .slip:nth-child(4n){page-break-after:always;break-after:page}
+ #print .slip:last-child{page-break-after:auto;break-after:auto}
+ #print h3{font-size:16pt;line-height:1.3}
+ #print .w{margin-top:3mm;font-weight:700;font-size:14pt;line-height:1.35}
+ #print .w small{display:block;font-weight:400;font-size:11pt}
+ #print .c{position:absolute;left:8mm;bottom:5mm;font-size:11pt;line-height:1.35}
+ #print .c b{font-size:15pt;white-space:nowrap}
+ #print .qr{float:right;width:27mm;height:27mm;margin:-2mm -2mm 1mm 1mm}
+ #print .qr img{width:100%;height:100%;image-rendering:pixelated}
+}
